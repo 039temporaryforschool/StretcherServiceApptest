@@ -1,0 +1,14 @@
+/* In site.css loaded AFTER bootstrap.css */
+:root {
+    --bs-body-bg: #e6f4ea;           /* soft green page background */
+    --bs-card-bg: rgba(255, 255, 255, 0.9); /* semi-transparent card */
+    --bs-body-color: #1a3d1a;        /* dark green text */
+}
+
+@media (prefers-color-scheme: dark) {
+    :root {
+        --bs-body-bg: #1b2b1b;       
+        --bs-card-bg: rgba(30, 30, 30, 0.85);
+        --bs-body-color: #cce6cc;   
+    }
+}

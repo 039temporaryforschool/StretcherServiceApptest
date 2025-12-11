@@ -1,0 +1,254 @@
+@page "/transport-list"
+@rendermode InteractiveServer
+@using StretcherServiceApp.Models
+@using Microsoft.AspNetCore.Components.Forms
+@using StretcherServiceApp.Services
+@inject TransportService TransportService
+@inject IJSRuntime JS
+<h3 class="mb-4">🚑 Transport Records</h3>
+
+@if (records == null)
+{
+    <p>Loading transport records...</p>
+}
+else
+{
+    <table class="table table-hover shadow-sm" style="white-space: nowrap;">
+        <thead class="table-primary">
+            <tr>
+                <th>ID</th>
+                <th>Pick Up Number</th>
+                <th>Passenger</th>
+                <th>Department</th>
+                <th>Date</th>
+                <th>WorkLocation</th>
+                <th>DepartureDate</th>
+                <th>Phonenumber</th>
+                <th>ReturnDate</th>
+                <th>DepartureTime</th>
+                <th>ReturnTime</th>
+                <th>Note</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var r in records)
+            {
+                <tr>
+                    <td>@r.Id</td>
+                    <td>@r.PickUpNumber</td>
+                    <td>@r.Passenger</td>
+                    <td>@r.Department</td>
+                    <td>@(r.Date?.ToString("yyyy-MM-dd"))</td>
+                    <td>@r.WorkLocation</td>
+                    <td>@(r.DepartureDate?.ToString("yyyy-MM-dd"))</td>
+                    <td>@r.PhoneNumber</td>
+                    <td>@(r.ReturnDate?.ToString("yyyy-MM-dd"))</td>
+                    <td>@r.DepartureTime</td>
+                    <td>@r.ReturnTime</td>
+                    <td>@r.Note</td>
+                    <td>
+                        <button class="btn btn-sm btn-primary me-1"
+                                @onclick="() => OpenEditModal(r)">
+                            Edit
+                        </button>
+
+                        <button class="btn btn-sm btn-danger"
+                                @onclick="() => DeleteRecord(r.Id)">
+                            Delete
+                        </button>
+
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+<!-- ============================
+     EDIT MODAL (Bootstrap 5)
+     ============================ -->
+@if (editModel != null)
+{
+    <div class="modal fade show d-block" tabindex="-1" style="background: rgba(0,0,0,0.5);">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+
+                <div class="modal-header bg-primary text-white">
+                    <h5 class="modal-title">Edit Transport Record #@editModel.Id</h5>
+                    <button class="btn-close" @onclick="CloseModal"></button>
+                </div>
+
+                <EditForm Model="editModel" OnValidSubmit="SaveChanges">
+                    <div class="modal-body">
+
+                        <!-- Transport Info -->
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label>Pick Up Number</label>
+                                <InputText class="form-control" @bind-Value="editModel.PickUpNumber" />
+                            </div>
+
+                            <div class="col-md-6">
+                                <label>Date</label>
+                                <InputDate class="form-control" @bind-Value="editModel.Date" />
+                            </div>
+                        </div>
+
+                        <!-- Passenger Info -->
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label>Passenger/person</label>
+                                <InputText class="form-control" @bind-Value="editModel.Passenger" />
+                            </div>
+
+                            <div class="col-md-6">
+                                <label>Department</label>
+                                <InputText class="form-control" @bind-Value="editModel.Department" />
+                            </div>
+                        </div>
+
+                        <!-- Work Details -->
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label>Work Location</label>
+                                <InputText class="form-control" @bind-Value="editModel.WorkLocation" />
+                            </div>
+
+                            <div class="col-md-6">
+                                <label>Phone Number</label>
+                                <InputText class="form-control" @bind-Value="editModel.PhoneNumber" />
+                            </div>
+                        </div>
+
+                        <!-- Dates & Times -->
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label>Departure Date</label>
+                                <InputDate class="form-control" @bind-Value="editModel.DepartureDate" />
+                            </div>
+
+                            <div class="col-md-6">
+                                <label>Return Date</label>
+                                <InputDate class="form-control" @bind-Value="editModel.ReturnDate" />
+                            </div>
+                        </div>
+
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label>Departure Time</label>
+                                <InputText class="form-control" @bind-Value="editModel.DepartureTime" />
+                            </div>
+
+                            <div class="col-md-6">
+                                <label>Return Time</label>
+                                <InputText class="form-control" @bind-Value="editModel.ReturnTime" />
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label>Notes</label>
+                            <InputTextArea class="form-control" rows="3" @bind-Value="editModel.Note" />
+                        </div>
+
+                    </div>
+
+                    <div class="modal-footer">
+                        <button class="btn btn-secondary" @onclick="CloseModal">Cancel</button>
+                        <button type="submit" class="btn btn-success">Save Changes</button>
+                    </div>
+                </EditForm>
+
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    List<TransportRecord>? records;
+    TransportRecord? editModel;
+
+    string sortColumn = "Id";
+    bool sortAscending = true;
+
+    void SortBy(string column)
+{
+    if (sortColumn == column)
+        sortAscending = !sortAscending;
+    else
+    {
+        sortColumn = column;
+        sortAscending = true;
+    }
+
+    // Perform sort
+    records = sortAscending
+        ? records.OrderBy(r => GetValue(r, column)).ToList()
+        : records.OrderByDescending(r => GetValue(r, column)).ToList();
+}
+
+object? GetValue(TransportRecord r, string column)
+{
+    return column switch
+    {
+        "Id" => r.Id,
+        "PickUpNumber" => r.PickUpNumber,
+        "Passenger" => r.Passenger,
+        "Department" => r.Department,
+        "Date" => r.Date,
+        "WorkLocation" => r.WorkLocation,
+        "PhoneNumber" => r.PhoneNumber,
+        "DepartureDate" => r.DepartureDate,
+        "ReturnDate" => r.ReturnDate,
+        "DepartureTime" => r.DepartureTime,
+        "ReturnTime" => r.ReturnTime,
+        "Note" => r.Note,
+        _ => null
+    };
+}
+
+    protected override async Task OnInitializedAsync()
+    {
+        records = await TransportService.GetAllAsync();
+    }
+
+    void OpenEditModal(TransportRecord r)
+    {
+        // Copy model (prevent modifying the list directly)
+        editModel = new TransportRecord
+        {
+            Id = r.Id,
+            PickUpNumber = r.PickUpNumber,
+            Passenger = r.Passenger,
+            Department = r.Department,
+            Date = r.Date,
+            WorkLocation = r.WorkLocation,
+            PhoneNumber = r.PhoneNumber,
+            DepartureDate = r.DepartureDate,
+            ReturnDate = r.ReturnDate,
+            DepartureTime = r.DepartureTime,
+            ReturnTime = r.ReturnTime,
+            Note = r.Note
+        };
+    }
+
+    async Task SaveChanges()
+    {
+        await TransportService.UpdateAsync(editModel.Id, editModel);
+        records = await TransportService.GetAllAsync(); // refresh list
+        CloseModal();
+    }
+    async Task DeleteRecord(int id)
+{
+    bool confirm = await JS.InvokeAsync<bool>("confirm", $"Delete record #{id}?");
+    if (!confirm) return;
+
+    await TransportService.DeleteAsync(id);
+    records = await TransportService.GetAllAsync();
+}
+
+    void CloseModal()
+    {
+        editModel = null;
+    }
+}

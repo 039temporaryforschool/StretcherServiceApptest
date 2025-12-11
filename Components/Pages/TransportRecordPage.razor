@@ -1,0 +1,146 @@
+@page "/transport-record"
+@rendermode InteractiveServer
+@using StretcherServiceApp.Models
+@using StretcherServiceApp.Services
+@inject TransportService TransportService
+
+
+<div class="container-fluid py-5" style="background-color:#dff7ff; min-height:100vh;">
+    <div class="card mx-auto shadow-lg" style="max-width:900px; border-radius:12px;">
+        <div class="card-body p-4" style="background-color:#f6feff;">
+
+            <!-- Page Title -->
+            <h2 class="text-center mb-4">
+                🚑 <strong>Transport Record</strong>
+            </h2>
+
+            <!-- Transport Info -->
+            <h4 class="text-center mb-3 text-primary">🚗 Transport Info</h4>
+            <div class="row mb-3">
+                <div class="col-md-6">
+                    <label>Pick-up Number</label>
+                    <input class="form-control" @bind="record.PickUpNumber" />
+                </div>
+
+                <div class="col-md-6">
+                    <label>Date</label>
+                    <input class="form-control" type="date" @bind="record.Date" />
+                </div>
+            </div>
+
+            <div class="row mb-3">
+                <div class="col-md-6">
+                    <label>Vehicle User</label>
+                    <input class="form-control" @bind="record.VehicleUser" />
+                </div>
+
+                <div class="col-md-6">
+                    <label>Department / Work Group</label>
+                    <input class="form-control" @bind="record.Department" />
+                </div>
+            </div>
+
+            <div class="row mb-4">
+                <div class="col-md-12">
+                    <label>Passenger / Person</label>
+                    <input class="form-control" @bind="record.Passenger" />
+                </div>
+            </div>
+
+            <!-- Work Details -->
+            <h4 class="text-center mb-3 text-primary">🧰 Work Details</h4>
+
+            <div class="row mb-3">
+                <div class="col-md-6">
+                    <label>Work Location</label>
+                    <input class="form-control" @bind="record.WorkLocation" />
+                </div>
+
+                <div class="col-md-6">
+                    <label>Phone Number</label>
+                    <input class="form-control" @bind="record.PhoneNumber" />
+                </div>
+            </div>
+
+            <!-- Trip Duration -->
+            <h4 class="text-center mb-3 text-primary">🕒 Trip Duration</h4>
+
+            <div class="row mb-3">
+                <div class="col-md-6">
+                    <label>Departure Date</label>
+                    <input class="form-control" type="date" @bind="record.DepartureDate" />
+                </div>
+
+                <div class="col-md-6">
+                    <label>Return Date</label>
+                    <input class="form-control" type="date" @bind="record.ReturnDate" />
+                </div>
+            </div>
+
+            <div class="row mb-4">
+                <div class="col-md-6">
+                    <label>Departure Time</label>
+                    <input class="form-control" placeholder="HH:mm" @bind="record.DepartureTime" />
+                </div>
+
+                <div class="col-md-6">
+                    <label>Return Time</label>
+                    <input class="form-control" placeholder="HH:mm" @bind="record.ReturnTime" />
+                </div>
+            </div>
+
+            <!-- Notes Section -->
+            <h4 class="text-center mb-3 text-primary">📝 Notes</h4>
+
+            <div class="row mb-4">
+                <div class="col-md-12">
+                    <textarea class="form-control" rows="3" @bind="record.Note"></textarea>
+                </div>
+            </div>
+
+            <!-- Submit Button -->
+            <button class="btn btn-primary btn-lg w-100" style="background:#0d6efd;" @onclick="AddRecord">
+                ➕ Add Record
+            </button>
+
+            @if (!string.IsNullOrEmpty(errorMessage))
+            {
+                <div class="alert alert-danger mt-3">
+                    @errorMessage
+                </div>
+            }
+
+        </div>
+    </div>
+</div>
+
+
+@code {
+    private TransportRecord record = new();
+    private List<TransportRecord> records = new();
+    private int nextId = 1;
+    private string? errorMessage;
+
+    private async Task AddRecord()
+    {
+        try
+        {
+            await TransportService.CreateAsync(record);
+            record = new TransportRecord();
+            errorMessage = null;
+        }
+        catch (Exception ex)
+        {
+            errorMessage = ex.Message;
+        }
+    }
+
+    protected override void OnInitialized()
+    {
+        record.Date = DateTime.Today;
+        record.DepartureDate = DateTime.Today;
+        record.ReturnDate = DateTime.Today;
+        record.DepartureTime = "";
+        record.ReturnTime = "";
+    }
+}
